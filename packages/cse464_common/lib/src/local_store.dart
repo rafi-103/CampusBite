@@ -648,6 +648,30 @@ class FirebaseFirestore {
       'isVeg': true,
       'available': true,
     };
+    _docs['restaurants/rest_1/menuItems/item_7'] = {
+      'name': 'Vegetable Pulao & Dal',
+      'description': 'Fragrant basmati pulao served with spiced yellow moong dal',
+      'category': 'Main Meals',
+      'price': 10000,
+      'isVeg': true,
+      'available': true,
+    };
+    _docs['restaurants/rest_1/menuItems/item_8'] = {
+      'name': 'Veggie Cheese Burger',
+      'description': 'Crispy garden vegetable patty with melted cheddar and lettuce',
+      'category': 'Burgers',
+      'price': 12000,
+      'isVeg': true,
+      'available': true,
+    };
+    _docs['restaurants/rest_1/menuItems/item_9'] = {
+      'name': 'Chicken Roll Paratha',
+      'description': 'Flaky paratha stuffed with spiced roasted chicken and onions',
+      'category': 'Snacks',
+      'price': 9000,
+      'isVeg': false,
+      'available': true,
+    };
 
     _docs['restaurants/rest_2'] = {
       'name': 'Campus Chill & Grill',
@@ -702,6 +726,30 @@ class FirebaseFirestore {
       'description': 'Juicy grilled chicken slices over buttered basmati rice',
       'category': 'Main Meals',
       'price': 18500,
+      'isVeg': false,
+      'available': true,
+    };
+    _docs['restaurants/rest_2/menuItems/item_27'] = {
+      'name': 'Paneer Tikka Rice Bowl',
+      'description': 'Chargrilled spiced paneer cubes served over herbed rice',
+      'category': 'Main Meals',
+      'price': 16000,
+      'isVeg': true,
+      'available': true,
+    };
+    _docs['restaurants/rest_2/menuItems/item_28'] = {
+      'name': 'Crispy Veg Supreme Burger',
+      'description': 'Golden herb potato-corn patty with jalapenos and cheese',
+      'category': 'Burgers',
+      'price': 14000,
+      'isVeg': true,
+      'available': true,
+    };
+    _docs['restaurants/rest_2/menuItems/item_29'] = {
+      'name': 'Spicy Chicken Wings (4 pcs)',
+      'description': 'Crispy glazed wings tossed in smoky chilli garlic sauce',
+      'category': 'Snacks',
+      'price': 15000,
       'isVeg': false,
       'available': true,
     };
@@ -762,6 +810,22 @@ class FirebaseFirestore {
       'isVeg': true,
       'available': true,
     };
+    _docs['restaurants/rest_3/menuItems/item_37'] = {
+      'name': 'Chicken Pesto Pasta Bowl',
+      'description': 'Penne pasta tossed in basil pesto with grilled chicken breast',
+      'category': 'Main Meals',
+      'price': 21000,
+      'isVeg': false,
+      'available': true,
+    };
+    _docs['restaurants/rest_3/menuItems/item_38'] = {
+      'name': 'Avocado Veggie Burger',
+      'description': 'Toasted brioche bun with grilled vegetable patty and avocado spread',
+      'category': 'Burgers',
+      'price': 15000,
+      'isVeg': true,
+      'available': true,
+    };
 
     _docs['restaurants/rest_4'] = {
       'name': 'Dosa & Chai Corner',
@@ -817,6 +881,22 @@ class FirebaseFirestore {
       'category': 'Beverages',
       'price': 8500,
       'isVeg': true,
+      'available': true,
+    };
+    _docs['restaurants/rest_4/menuItems/item_47'] = {
+      'name': 'Egg Masala Dosa',
+      'description': 'Crispy dosa layered with seasoned beaten egg and black pepper',
+      'category': 'Main Meals',
+      'price': 13000,
+      'isVeg': false,
+      'available': true,
+    };
+    _docs['restaurants/rest_4/menuItems/item_48'] = {
+      'name': 'Chicken Keema Samosa (2 pcs)',
+      'description': 'Golden fried pastry pockets filled with spiced minced chicken',
+      'category': 'Snacks',
+      'price': 6000,
+      'isVeg': false,
       'available': true,
     };
 

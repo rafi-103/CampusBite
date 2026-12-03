@@ -178,6 +178,25 @@ String getFoodImageUrl(String name, String category) {
   if (lower.contains('peach')) {
     return 'https://images.unsplash.com/photo-1499638673689-79a0b5115d87?w=500&auto=format&fit=crop&q=80';
   }
+  // Extra Veg/Non-Veg dish photography
+  if (lower.contains('pulao')) {
+    return 'https://images.unsplash.com/photo-1596797038530-2c107229654b?w=500&auto=format&fit=crop&q=80';
+  }
+  if (lower.contains('paneer tikka rice')) {
+    return 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=500&auto=format&fit=crop&q=80';
+  }
+  if (lower.contains('veggie') || lower.contains('veg supreme') || lower.contains('avocado')) {
+    return 'https://images.unsplash.com/photo-1520072959219-c595dc870360?w=500&auto=format&fit=crop&q=80';
+  }
+  if (lower.contains('wings')) {
+    return 'https://images.unsplash.com/photo-1567620832903-9fc6debc209f?w=500&auto=format&fit=crop&q=80';
+  }
+  if (lower.contains('chicken roll')) {
+    return 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=500&auto=format&fit=crop&q=80';
+  }
+  if (lower.contains('pesto pasta')) {
+    return 'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=500&auto=format&fit=crop&q=80';
+  }
 
   // --------------------------------------------------------------------------
   // CANTEEN 4: DOSA & CHAI CORNER (rest_4)
@@ -1600,10 +1619,34 @@ class MenuTab extends StatelessWidget {
 
                           // 5. 2-COLUMN FOOD GRID (Matches Mockup Left Screen)
                           if (filtered.isEmpty)
-                            const SliverFillRemaining(
+                            SliverFillRemaining(
                               hasScrollBody: false,
                               child: Center(
-                                child: Text('No food items found matching your filter.', style: TextStyle(color: Colors.grey)),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(24),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.search_off_rounded, size: 42, color: Colors.grey),
+                                      const SizedBox(height: 10),
+                                      const Text(
+                                        'No food items found matching your filter.',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(color: Colors.grey, fontSize: 14),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      OutlinedButton.icon(
+                                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                                        label: const Text('Reset Filters'),
+                                        onPressed: () {
+                                          prov.setSelectedCategory('All');
+                                          prov.setVegFilter('all');
+                                          prov.setSearch('');
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             )
                           else

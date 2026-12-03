@@ -41,6 +41,10 @@ List<common.Record> recordsFromRealSnapshot(
 }
 
 String mapFirebaseAuthErrorMessage(real_auth.FirebaseAuthException e) {
+  final msg = e.message ?? '';
+  if (msg.contains('CONFIGURATION_NOT_FOUND')) {
+    return 'Firebase Authentication is not enabled yet. Open Firebase Console -> Authentication -> Get started -> Enable Email/Password.';
+  }
   switch (e.code) {
     case 'invalid-email':
       return 'Invalid email address.';
