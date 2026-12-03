@@ -55,8 +55,8 @@ service cloud.firestore {
           (get(/databases/$(database)/documents/orders/$(id)).data.customerId == request.auth.uid ||
            staff(get(/databases/$(database)/documents/orders/$(id)).data.restaurantId));
         allow create: if signedIn() &&
-          (get(/databases/$(database)/documents/orders/$(id)).data.customerId == request.auth.uid ||
-           staff(get(/databases/$(database)/documents/orders/$(id)).data.restaurantId));
+          (getAfter(/databases/$(database)/documents/orders/$(id)).data.customerId == request.auth.uid ||
+           staff(getAfter(/databases/$(database)/documents/orders/$(id)).data.restaurantId));
         allow update, delete: if false;
       }
     }

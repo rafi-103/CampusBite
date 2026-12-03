@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' as real_firestore;
+import 'package:firebase_auth/firebase_auth.dart' as real_auth;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cse464_common/cse464_common.dart';
 import 'package:p05_campusbite/features/food/feature.dart';
+import 'package:p05_campusbite/services/real_firebase_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -1184,6 +1187,32 @@ void main() {
       expect(authProv.error, isNull);
 
       authProv.dispose();
+    });
+
+    test('Live Firebase adapter normalizes Cloud Firestore Timestamps and maps Auth errors cleanly', () {
+      final now = DateTime.utc(2026, 12, 3, 8, 30, 0);
+      final raw = {
+        'createdAt': real_firestore.Timestamp.fromDate(now),
+        'statusHistory': [
+          {'status': 'placed', 'at': real_firestore.Timestamp.fromDate(now)},
+        ],
+        'total': 18000,
+      };
+      final normalized = normalizeFirestoreMap(raw);
+      expect(normalized['createdAt'], isA<Timestamp>());
+      expect((normalized['createdAt'] as Timestamp).millisecondsSinceEpoch, now.millisecondsSinceEpoch);
+      final nestedAt = (normalized['statusHistory'] as List).first['at'];
+      expect(nestedAt, isA<Timestamp>());
+
+      expect(
+        mapFirebaseAuthErrorMessage(real_auth.FirebaseAuthException(code: 'invalid-credential')),
+        'Invalid email or password.',
+      );
+      expect(
+        mapFirebaseAuthErrorMessage(real_auth.FirebaseAuthException(code: 'email-already-in-use')),
+        'An account already exists with this email. Please sign in.',
+      );
+      expect(repo.useLiveFirebase, false);
     });
   });
 }

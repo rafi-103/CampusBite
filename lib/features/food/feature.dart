@@ -1,9 +1,11 @@
 ﻿import 'dart:async';
 import 'dart:convert';
+import 'package:firebase_core/firebase_core.dart' as real_core;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cse464_common/cse464_common.dart';
+import '../../services/real_firebase_service.dart';
 
 // ============================================================================
 // MODELS
@@ -215,57 +217,89 @@ String getFoodImageUrl(String name, String category) {
 
 class FoodRepository {
   final FirebaseFirestore db;
+  final bool useLiveFirebase;
+  late final RealCloudFirestoreService? _live;
 
-  FoodRepository({FirebaseFirestore? db}) : db = db ?? FirebaseFirestore.instance;
+  FoodRepository({FirebaseFirestore? db, bool? useLiveFirebase})
+      : db = db ?? FirebaseFirestore.instance,
+        useLiveFirebase = useLiveFirebase ?? (db == null && real_core.Firebase.apps.isNotEmpty) {
+    _live = this.useLiveFirebase ? RealCloudFirestoreService() : null;
+  }
 
-  Stream<List<Record>> restaurants() =>
-      db.collection('restaurants').limit(30).snapshots().map(records);
+  Stream<List<Record>> restaurants() => _live != null
+      ? _live.restaurants()
+      : db.collection('restaurants').limit(30).snapshots().map(records);
 
-  Stream<List<Record>> myOrders(String uid) => db
-      .collection('orders')
-      .where('customerId', isEqualTo: uid)
-      .orderBy('createdAt', descending: true)
-      .limit(100)
-      .snapshots()
-      .map(records);
+  Stream<List<Record>> myOrders(String uid) => _live != null
+      ? _live.myOrders(uid)
+      : db
+          .collection('orders')
+          .where('customerId', isEqualTo: uid)
+          .orderBy('createdAt', descending: true)
+          .limit(100)
+          .snapshots()
+          .map(records);
 
-  Stream<List<Record>> menu(String restaurantId) => db
-      .collection('restaurants')
-      .doc(restaurantId)
-      .collection('menuItems')
-      .limit(150)
-      .snapshots()
-      .map((snap) {
-        final list = records(snap);
-        list.sort((a, b) => a.text('name').toLowerCase().compareTo(b.text('name').toLowerCase()));
-        return list;
-      });
+  Stream<List<Record>> menu(String restaurantId) => _live != null
+      ? _live.menu(restaurantId)
+      : db
+          .collection('restaurants')
+          .doc(restaurantId)
+          .collection('menuItems')
+          .limit(150)
+          .snapshots()
+          .map((snap) {
+            final list = records(snap);
+            list.sort((a, b) => a.text('name').toLowerCase().compareTo(b.text('name').toLowerCase()));
+            return list;
+          });
 
-  Stream<List<Record>> kitchenOrders(String restaurantId) => db
-      .collection('orders')
-      .where('restaurantId', isEqualTo: restaurantId)
-      .orderBy('createdAt', descending: true)
-      .limit(100)
-      .snapshots()
-      .map(records);
+  Stream<List<Record>> kitchenOrders(String restaurantId) => _live != null
+      ? _live.kitchenOrders(restaurantId)
+      : db
+          .collection('orders')
+          .where('restaurantId', isEqualTo: restaurantId)
+          .orderBy('createdAt', descending: true)
+          .limit(100)
+          .snapshots()
+          .map(records);
 
   /// Active incoming orders for the kitchen operations board (DOCX requirement: placed, accepted, preparing, ready)
-  Stream<List<Record>> kitchenActiveOrders(String restaurantId) => db
-      .collection('orders')
-      .where('restaurantId', isEqualTo: restaurantId)
-      .where('status', whereIn: ['placed', 'accepted', 'preparing', 'ready'])
-      .orderBy('createdAt', descending: true)
-      .limit(100)
-      .snapshots()
-      .map(records);
+  Stream<List<Record>> kitchenActiveOrders(String restaurantId) => _live != null
+      ? _live.kitchenActiveOrders(restaurantId)
+      : db
+          .collection('orders')
+          .where('restaurantId', isEqualTo: restaurantId)
+          .where('status', whereIn: ['placed', 'accepted', 'preparing', 'ready'])
+          .orderBy('createdAt', descending: true)
+          .limit(100)
+          .snapshots()
+          .map(records);
 
-  Stream<List<Record>> statusHistory(String orderId) => db
-      .collection('orders')
-      .doc(orderId)
-      .collection('timeline')
-      .orderBy('createdAt')
-      .snapshots()
-      .map(records);
+  Stream<List<Record>> statusHistory(String orderId) => _live != null
+      ? _live.statusHistory(orderId)
+      : db
+          .collection('orders')
+          .doc(orderId)
+          .collection('timeline')
+          .orderBy('createdAt')
+          .snapshots()
+          .map(records);
+
+  Future<Map<String, dynamic>?> getUserProfile(String uid) async {
+    if (_live != null) return _live.getUserProfile(uid);
+    final doc = await db.collection('users').doc(uid).get();
+    return doc.exists ? doc.data() : null;
+  }
+
+  Stream<int> watchMyOrderCount(String uid) {
+    if (_live != null) return _live.watchMyOrderCount(uid);
+    return db
+        .collection('orders')
+        .where('customerId', isEqualTo: uid)
+        .snapshots()
+        .map((snap) => snap.docs.length);
+  }
 
   Future<void> addMenuItem(
     String restaurantId, {
@@ -275,6 +309,16 @@ class FoodRepository {
     required int price,
     required bool isVeg,
   }) async {
+    if (_live != null) {
+      return _live.addMenuItem(
+        restaurantId,
+        name: name,
+        description: description,
+        category: category,
+        price: price,
+        isVeg: isVeg,
+      );
+    }
     if (name.trim().isEmpty || price < 1) {
       throw StateError('Name and a positive price are required.');
     }
@@ -314,6 +358,17 @@ class FoodRepository {
     required int price,
     required bool isVeg,
   }) async {
+    if (_live != null) {
+      return _live.editMenuItem(
+        restaurantId,
+        itemId,
+        name: name,
+        description: description,
+        category: category,
+        price: price,
+        isVeg: isVeg,
+      );
+    }
     if (name.trim().isEmpty || price < 1) {
       throw StateError('Name and a positive price are required.');
     }
@@ -332,6 +387,9 @@ class FoodRepository {
   }
 
   Future<void> toggleAvailability(String restaurantId, String itemId, bool current) async {
+    if (_live != null) {
+      return _live.toggleAvailability(restaurantId, itemId, current);
+    }
     await db
         .collection('restaurants')
         .doc(restaurantId)
@@ -347,6 +405,17 @@ class FoodRepository {
     List<CartItem> items,
     int slotMinutes,
   ) async {
+    if (_live != null) {
+      return _live.placeOrderRaw(
+        uid: uid,
+        customerName: userName,
+        restaurant: restaurant,
+        cartItems: items.map((e) => e.toJson()).toList(),
+        slotMinutes: slotMinutes,
+        unavailableBuilder: UnavailableItemException.new,
+        priceChangedBuilder: PriceChangedException.new,
+      );
+    }
     if (items.isEmpty) throw StateError('Your cart is empty.');
     if (items.any((i) => i.qty < 1 || i.qty > 20)) {
       throw StateError('Item quantity must be between 1 and 20.');
@@ -446,6 +515,9 @@ class FoodRepository {
     String nextStatus, {
     String reason = '',
   }) async {
+    if (_live != null) {
+      return _live.advanceOrderStatus(order, actor, nextStatus, reason: reason);
+    }
     final allowed = {
       'placed': ['accepted', 'cancelled'],
       'accepted': ['preparing', 'cancelled'],
@@ -505,6 +577,9 @@ class FoodRepository {
   }
 
   Future<void> rateOrder(String orderId, int rating, String feedback) async {
+    if (_live != null) {
+      return _live.rateOrder(orderId, rating, feedback);
+    }
     if (rating < 1 || rating > 5) throw ArgumentError('Rating must be 1 to 5');
     await db.collection('orders').doc(orderId).update({
       'rating': rating,
@@ -520,6 +595,7 @@ class FoodRepository {
 
 class CampusAuthProvider extends AuthProvider {
   final String uid;
+  final FoodRepository _foodRepo;
 
   StreamSubscription? _restaurantsSub;
   StreamSubscription? _ordersSub;
@@ -530,7 +606,8 @@ class CampusAuthProvider extends AuthProvider {
   String userName = 'Student';
   String userEmail = '';
 
-  CampusAuthProvider(super.repository, this.uid) {
+  CampusAuthProvider(super.repository, this.uid, {FoodRepository? foodRepo})
+      : _foodRepo = foodRepo ?? FoodRepository(db: repository.db, useLiveFirebase: false) {
     _init();
   }
 
@@ -538,16 +615,21 @@ class CampusAuthProvider extends AuthProvider {
 
   void _init() async {
     try {
-      final userDoc = await repository.db.collection('users').doc(uid).get();
-      if (userDoc.exists) {
-        userName = (userDoc.data()?['name'] ?? 'Student').toString();
-        userEmail = (userDoc.data()?['email'] ?? '').toString();
+      final profile = await _foodRepo.getUserProfile(uid);
+      if (profile != null) {
+        userName = (profile['name'] ?? 'Student').toString();
+        userEmail = (profile['email'] ?? '').toString();
+        notifyListeners();
+      } else if (user != null) {
+        userName = (user!.displayName?.trim().isNotEmpty == true)
+            ? user!.displayName!
+            : (user!.email?.split('@').first ?? 'Student');
+        userEmail = user!.email ?? '';
         notifyListeners();
       }
     } catch (_) {}
 
-    _restaurantsSub = repository.db.collection('restaurants').snapshots().listen((snap) {
-      final all = records(snap);
+    _restaurantsSub = _foodRepo.restaurants().listen((all) {
       staffRestaurants = all.where((r) {
         final staffList = (r['staffIds'] as List? ?? []).map((e) => e.toString()).toList();
         return staffList.contains(uid);
@@ -559,16 +641,12 @@ class CampusAuthProvider extends AuthProvider {
         selectedStaffRestaurant = staffRestaurants.first;
       }
       notifyListeners();
-    });
+    }, onError: (_) {});
 
-    _ordersSub = repository.db
-        .collection('orders')
-        .where('customerId', isEqualTo: uid)
-        .snapshots()
-        .listen((snap) {
-      userOrderCount = snap.docs.length;
+    _ordersSub = _foodRepo.watchMyOrderCount(uid).listen((count) {
+      userOrderCount = count;
       notifyListeners();
-    });
+    }, onError: (_) {});
   }
 
   void selectStaffRestaurant(Record r) {
@@ -1198,9 +1276,17 @@ class FeatureRoot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final repo = FoodRepository();
+    AuthRepository authRepo;
+    try {
+      authRepo = context.read<AuthProvider>().repository;
+    } catch (_) {
+      authRepo = real_core.Firebase.apps.isNotEmpty ? RealAuthRepository() : AuthRepository();
+    }
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => CampusAuthProvider(AuthRepository(), uid)),
+        ChangeNotifierProvider(
+          create: (_) => CampusAuthProvider(authRepo, uid, foodRepo: repo),
+        ),
         ChangeNotifierProvider(create: (_) => MenuProvider(repo)),
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => OrderProvider(repo, uid)),
@@ -4145,7 +4231,13 @@ class MenuManagerScreen extends StatelessWidget {
                       Switch(
                         value: available,
                         activeThumbColor: kGreenAccent,
-                        onChanged: (_) => activeRepo.toggleAvailability(restaurant.id, it.id, available),
+                        onChanged: (_) async {
+                          try {
+                            await activeRepo.toggleAvailability(restaurant.id, it.id, available);
+                          } catch (e) {
+                            if (ctx.mounted) toast(ctx, 'Update failed: $e');
+                          }
+                        },
                       ),
                       IconButton(
                         icon: const Icon(Icons.edit, size: 18),
@@ -4228,27 +4320,31 @@ class MenuManagerScreen extends StatelessWidget {
                 if (!formKey.currentState!.validate()) return;
                 final price = int.parse(priceCtrl.text.trim());
 
-                if (item == null) {
-                  await repo.addMenuItem(
-                    restaurant.id,
-                    name: nameCtrl.text.trim(),
-                    description: descCtrl.text.trim(),
-                    category: catCtrl.text.trim(),
-                    price: price * 100,
-                    isVeg: isVeg,
-                  );
-                } else {
-                  await repo.editMenuItem(
-                    restaurant.id,
-                    item.id,
-                    name: nameCtrl.text.trim(),
-                    description: descCtrl.text.trim(),
-                    category: catCtrl.text.trim(),
-                    price: price * 100,
-                    isVeg: isVeg,
-                  );
+                try {
+                  if (item == null) {
+                    await repo.addMenuItem(
+                      restaurant.id,
+                      name: nameCtrl.text.trim(),
+                      description: descCtrl.text.trim(),
+                      category: catCtrl.text.trim(),
+                      price: price * 100,
+                      isVeg: isVeg,
+                    );
+                  } else {
+                    await repo.editMenuItem(
+                      restaurant.id,
+                      item.id,
+                      name: nameCtrl.text.trim(),
+                      description: descCtrl.text.trim(),
+                      category: catCtrl.text.trim(),
+                      price: price * 100,
+                      isVeg: isVeg,
+                    );
+                  }
+                  if (ctx.mounted) Navigator.pop(ctx);
+                } catch (e) {
+                  if (ctx.mounted) toast(ctx, 'Save failed: $e');
                 }
-                if (ctx.mounted) Navigator.pop(ctx);
               },
               child: const Text('Save'),
             ),

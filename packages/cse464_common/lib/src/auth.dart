@@ -98,6 +98,8 @@ class AuthGate extends StatelessWidget {
   final String appTitle;
   final Widget? registrationExtra;
   final Map<String, dynamic> Function()? registrationFields;
+  final bool showDemoLogins;
+  final String? subtitle;
 
   const AuthGate({
     super.key,
@@ -105,6 +107,8 @@ class AuthGate extends StatelessWidget {
     required this.appTitle,
     this.registrationExtra,
     this.registrationFields,
+    this.showDemoLogins = true,
+    this.subtitle,
   });
 
   @override
@@ -119,6 +123,8 @@ class AuthGate extends StatelessWidget {
           title: appTitle,
           registrationExtra: registrationExtra,
           registrationFields: registrationFields,
+          showDemoLogins: showDemoLogins,
+          subtitle: subtitle,
         );
       }
       return KeyedSubtree(key: ValueKey(user.uid), child: signedIn(context, user.uid));
@@ -130,12 +136,16 @@ class AuthScreen extends StatefulWidget {
   final String title;
   final Widget? registrationExtra;
   final Map<String, dynamic> Function()? registrationFields;
+  final bool showDemoLogins;
+  final String? subtitle;
 
   const AuthScreen({
     super.key,
     required this.title,
     this.registrationExtra,
     this.registrationFields,
+    this.showDemoLogins = true,
+    this.subtitle,
   });
 
   @override
@@ -194,58 +204,63 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        register ? 'Create your campus account (Offline / Local Mode)' : 'Welcome to IUB CSE464 Suite (No Firebase Required)',
+                        widget.subtitle ??
+                            (register
+                                ? 'Create your campus account (Offline / Local Mode)'
+                                : 'Welcome to IUB CSE464 Suite (No Firebase Required)'),
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline),
                       ),
                       const SizedBox(height: 20),
 
-                      // Quick Demo Logins Container
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.2)),
+                      if (widget.showDemoLogins) ...[
+                        // Quick Demo Logins Container
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.2)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '⚡ 1-Click Demo Logins:',
+                                style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.bold),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: [
+                                  ActionChip(
+                                    avatar: const Icon(Icons.person, size: 16),
+                                    label: const Text('Student'),
+                                    onPressed: auth.busy ? null : () => _quickLogin('student@iub.edu.bd', 'password123'),
+                                  ),
+                                  ActionChip(
+                                    avatar: const Icon(Icons.restaurant, size: 16),
+                                    label: const Text('Kitchen Staff'),
+                                    onPressed: auth.busy ? null : () => _quickLogin('chef@iub.edu.bd', 'password123'),
+                                  ),
+                                  ActionChip(
+                                    avatar: const Icon(Icons.admin_panel_settings, size: 16),
+                                    label: const Text('Admin'),
+                                    onPressed: auth.busy ? null : () => _quickLogin('admin@iub.edu.bd', 'password123'),
+                                  ),
+                                  ActionChip(
+                                    avatar: const Icon(Icons.psychology, size: 16),
+                                    label: const Text('Tutor'),
+                                    onPressed: auth.busy ? null : () => _quickLogin('tutor@iub.edu.bd', 'password123'),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '⚡ 1-Click Demo Logins:',
-                              style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.bold),
-                            ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 6,
-                              children: [
-                                ActionChip(
-                                  avatar: const Icon(Icons.person, size: 16),
-                                  label: const Text('Student'),
-                                  onPressed: auth.busy ? null : () => _quickLogin('student@iub.edu.bd', 'password123'),
-                                ),
-                                ActionChip(
-                                  avatar: const Icon(Icons.restaurant, size: 16),
-                                  label: const Text('Kitchen Staff'),
-                                  onPressed: auth.busy ? null : () => _quickLogin('chef@iub.edu.bd', 'password123'),
-                                ),
-                                ActionChip(
-                                  avatar: const Icon(Icons.admin_panel_settings, size: 16),
-                                  label: const Text('Admin'),
-                                  onPressed: auth.busy ? null : () => _quickLogin('admin@iub.edu.bd', 'password123'),
-                                ),
-                                ActionChip(
-                                  avatar: const Icon(Icons.psychology, size: 16),
-                                  label: const Text('Tutor'),
-                                  onPressed: auth.busy ? null : () => _quickLogin('tutor@iub.edu.bd', 'password123'),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 20),
+                        const SizedBox(height: 20),
+                      ],
 
                       if (register)
                         Padding(

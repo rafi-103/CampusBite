@@ -6,5 +6,7 @@
 build/
 **/google-services.json
 **/GoogleService-Info.plist
+serviceAccountKey.json
+node_modules/
 .idea/
 *.iml
