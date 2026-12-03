@@ -1,0 +1,34 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "CampusBite (Medium Phone Emulator)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "emulatorId": "Medium_Phone_API_37.0",
+      "flutterMode": "debug"
+    },
+    {
+      "name": "CampusBite (Pixel 10 Pro Emulator)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "emulatorId": "Pixel_10_Pro",
+      "flutterMode": "debug"
+    },
+    {
+      "name": "CampusBite (Chrome Web)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "deviceId": "chrome"
+    },
+    {
+      "name": "CampusBite (Selected Device)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart"
+    }
+  ]
+}

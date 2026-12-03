@@ -1,0 +1,24 @@
+name: p05_campusbite
+description: p05_campusbite - IUB CSE464 Flutter assignment.
+publish_to: none
+version: 1.0.0+1
+environment:
+  sdk: '>=3.6.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  cse464_common:
+    path: packages/cse464_common
+  provider: ^6.1.5+1
+  intl: ^0.20.2
+  shared_preferences: ^2.5.3
+  firebase_core: ^5.2.0
+  cloud_firestore: ^7.2.0
+  firebase_auth: ^7.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+flutter:
+  uses-material-design: true

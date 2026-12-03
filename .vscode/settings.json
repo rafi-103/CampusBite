@@ -1,0 +1,13 @@
+{
+  "dart.flutterSdkPath": "C:\\Users\\basha\\Downloads\\flutter_windows_3.44.5-stable\\flutter",
+  "dart.env": {
+    "ANDROID_HOME": "C:\\Users\\basha\\AppData\\Local\\Android\\sdk",
+    "ANDROID_SDK_ROOT": "C:\\Users\\basha\\AppData\\Local\\Android\\sdk"
+  },
+  "dart.flutterShowEmulators": "always",
+  "terminal.integrated.env.windows": {
+    "ANDROID_HOME": "C:\\Users\\basha\\AppData\\Local\\Android\\sdk",
+    "ANDROID_SDK_ROOT": "C:\\Users\\basha\\AppData\\Local\\Android\\sdk",
+    "PATH": "C:\\Users\\basha\\Downloads\\flutter_windows_3.44.5-stable\\flutter\\bin;C:\\Users\\basha\\AppData\\Local\\Android\\sdk\\platform-tools;C:\\Users\\basha\\AppData\\Local\\Android\\sdk\\emulator;${env:PATH}"
+  }
+}

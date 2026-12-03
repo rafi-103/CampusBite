@@ -1,0 +1,64 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me(uid) { return signedIn() && request.auth.uid == uid; }
+    function userProfile(uid) { return get(/databases/$(database)/documents/users/$(uid)).data; }
+    match /users/{uid} {
+      // Security fix: Customers can read only their own private profile
+      allow read: if me(uid);
+      allow create: if me(uid) && !('password' in request.resource.data)
+        && request.resource.data.name is string
+        && request.resource.data.email is string;
+      allow update: if me(uid) && !('password' in request.resource.data);
+      allow delete: if false;
+    }
+
+    function rest(id) { return get(/databases/$(database)/documents/restaurants/$(id)).data; }
+    function staff(id) { return signedIn() && request.auth.uid in rest(id).staffIds; }
+    match /restaurants/{id} {
+      allow read: if signedIn();
+      // Seed restaurants and assign staff from the trusted Firebase Console only.
+      allow create, delete: if false;
+      allow update: if signedIn() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['orderCounter','counterDate'])
+        && request.resource.data.orderCounter is int;
+      match /menuItems/{menuId} {
+        allow read: if signedIn();
+        allow create, update, delete: if staff(id);
+      }
+    }
+    match /orders/{id} {
+      allow read: if signedIn() &&
+        (resource.data.customerId == request.auth.uid || staff(resource.data.restaurantId));
+      allow create: if signedIn() && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.status == 'placed'
+        && request.resource.data.items.size() > 0;
+      allow update: if signedIn() && (
+        // Customer can cancel placed order or rate completed order
+        (resource.data.customerId == request.auth.uid && (
+          (resource.data.status == 'placed' && request.resource.data.status == 'cancelled'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','cancelReason','statusHistory'])) ||
+          (resource.data.status == 'completed'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating','ratingFeedback','ratedAt']))
+        )) ||
+        // Kitchen staff can advance or reject
+        (staff(resource.data.restaurantId) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','cancelReason','statusHistory']) && (
+            (resource.data.status == 'placed' && request.resource.data.status in ['accepted','cancelled']) ||
+            (resource.data.status == 'accepted' && request.resource.data.status in ['preparing','cancelled']) ||
+            (resource.data.status == 'preparing' && request.resource.data.status == 'ready') ||
+            (resource.data.status == 'ready' && request.resource.data.status == 'completed'))));
+      allow delete: if false;
+      match /timeline/{entry} {
+        allow read: if signedIn() &&
+          (get(/databases/$(database)/documents/orders/$(id)).data.customerId == request.auth.uid ||
+           staff(get(/databases/$(database)/documents/orders/$(id)).data.restaurantId));
+        allow create: if signedIn() &&
+          (get(/databases/$(database)/documents/orders/$(id)).data.customerId == request.auth.uid ||
+           staff(get(/databases/$(database)/documents/orders/$(id)).data.restaurantId));
+        allow update, delete: if false;
+      }
+    }
+  }
+}
